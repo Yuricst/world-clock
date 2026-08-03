@@ -7,6 +7,7 @@ Interactive world clock with a live day/night map. Click a city, search the list
 - Full-bleed equirectangular world map with Natural Earth land outlines
 - Astronomically approximated solar terminator (day / night)
 - 30 major cities with DST-correct local times via `Intl`
+- Pin multiple cities at once — labels stay on the map (saved in `localStorage`)
 - Time scrubber (±12 hours) and horizontal map drag (one map width = 24h)
 - City search, 12h / 24h toggle, UTC offset ribbon
 
