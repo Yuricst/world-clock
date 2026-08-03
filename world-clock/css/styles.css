@@ -229,12 +229,18 @@ body {
   transform-origin: center;
 }
 
+.city-marker.is-pinned .city-dot {
+  fill: #d8f3ef;
+  stroke: var(--accent-deep);
+}
+
 .city-marker.is-active .city-dot {
   fill: var(--accent);
   stroke: #fff8ef;
 }
 
-.city-marker.is-active .city-pulse {
+.city-marker.is-active .city-pulse,
+.city-marker.is-pinned.is-active .city-pulse {
   animation: pulse 2.2s var(--ease) infinite;
 }
 
@@ -260,8 +266,14 @@ body {
 }
 
 .city-marker:hover .city-label,
+.city-marker.is-pinned .city-label,
 .city-marker.is-active .city-label {
   opacity: 1;
+}
+
+.city-marker.is-pinned .label-bg {
+  fill: rgba(232, 247, 244, 0.95);
+  stroke: rgba(15, 110, 106, 0.28);
 }
 
 .label-bg {
@@ -436,6 +448,28 @@ body {
   font-weight: 600;
 }
 
+.pin-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pin-clear {
+  color: var(--accent-deep);
+}
+
+.pin-hint {
+  margin: 0.45rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
 .finder {
   display: flex;
   flex-direction: column;
@@ -472,24 +506,57 @@ body {
 }
 
 .city-row {
-  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  transition: background 0.18s var(--ease);
+}
+
+.city-row:hover,
+.city-row.is-pinned {
+  background: rgba(15, 110, 106, 0.08);
+}
+
+.city-row.is-active {
+  background: rgba(15, 110, 106, 0.14);
+}
+
+.city-row-main {
+  flex: 1;
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.7rem 0.75rem;
+  padding: 0.55rem 0.5rem;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.18s var(--ease);
 }
 
-.city-row:hover,
-.city-row.is-active {
-  background: rgba(15, 110, 106, 0.1);
+.pin-toggle {
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 3.6rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pin-toggle[aria-pressed="true"] {
+  border-color: rgba(15, 110, 106, 0.35);
+  background: rgba(15, 110, 106, 0.12);
+  color: var(--accent-deep);
 }
 
 .city-row-name,
@@ -544,8 +611,8 @@ body {
     text-align: left;
   }
 
-  /* Keep labels readable on small maps: only active city label */
-  .city-marker:not(.is-active) .city-label {
+  /* Keep labels readable on small maps: pinned + focused only */
+  .city-marker:not(.is-pinned):not(.is-active) .city-label {
     display: none;
   }
 }

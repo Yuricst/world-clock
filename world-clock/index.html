@@ -71,7 +71,7 @@
 
       <aside class="sidecar">
         <div class="focus">
-          <p class="focus-kicker">Selected city</p>
+          <p class="focus-kicker">Focused city</p>
           <h1 class="focus-name" id="selected-name">Tokyo</h1>
           <p class="focus-meta" id="selected-meta">—</p>
           <p class="focus-time" id="selected-time">--:--:--</p>
@@ -79,6 +79,13 @@
             <span id="selected-date">—</span>
             <span id="selected-offset">UTC+00:00</span>
           </p>
+          <div class="pin-bar">
+            <span id="pin-count">1 pinned</span>
+            <button type="button" id="clear-pins" class="text-btn pin-clear">
+              Keep only focus
+            </button>
+          </div>
+          <p class="pin-hint">Click cities to pin several labels on the map. Click a pinned city again to unpin.</p>
         </div>
 
         <div class="finder">
