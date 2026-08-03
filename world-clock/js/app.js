@@ -10,11 +10,13 @@ import { nightPolygon, subsolarPoint } from "./terminator.js";
 
 const WIDTH = 960;
 const HEIGHT = 480;
+const PINNED_KEY = "world-time-map-pinned";
 
 const state = {
   now: new Date(),
   offsetMinutes: 0,
-  selectedId: DEFAULT_CITY_ID,
+  focusId: DEFAULT_CITY_ID,
+  pinnedIds: loadPinnedIds(),
   hour12: false,
   query: "",
   world: null,
@@ -27,6 +29,8 @@ const el = {
   slider: document.getElementById("time-slider"),
   resetBtn: document.getElementById("reset-now"),
   toggle12: document.getElementById("toggle-12h"),
+  clearPins: document.getElementById("clear-pins"),
+  pinCount: document.getElementById("pin-count"),
   selectedName: document.getElementById("selected-name"),
   headerCity: document.getElementById("header-city"),
   selectedMeta: document.getElementById("selected-meta"),
@@ -45,6 +49,25 @@ const svgRefs = {
   sunCore: null,
   markers: new Map(),
 };
+
+function loadPinnedIds() {
+  try {
+    const raw = localStorage.getItem(PINNED_KEY);
+    if (raw) {
+      const ids = JSON.parse(raw).filter((id) =>
+        CITIES.some((c) => c.id === id)
+      );
+      if (ids.length) return new Set(ids);
+    }
+  } catch {
+    /* ignore */
+  }
+  return new Set([DEFAULT_CITY_ID]);
+}
+
+function persistPinned() {
+  localStorage.setItem(PINNED_KEY, JSON.stringify([...state.pinnedIds]));
+}
 
 function effectiveDate() {
   return new Date(state.now.getTime() + state.offsetMinutes * 60_000);
@@ -92,8 +115,30 @@ function featurePath(feature) {
     .join("");
 }
 
-function selectedCity() {
-  return CITIES.find((c) => c.id === state.selectedId) || CITIES[0];
+function focusCity() {
+  return CITIES.find((c) => c.id === state.focusId) || CITIES[0];
+}
+
+function isPinned(id) {
+  return state.pinnedIds.has(id);
+}
+
+/** Pin city and focus it. Clicking an already-pinned city only focuses it unless `toggleOff`. */
+function pinCity(id, { toggleOff = false } = {}) {
+  if (toggleOff && state.pinnedIds.has(id)) {
+    state.pinnedIds.delete(id);
+    if (state.focusId === id) {
+      state.focusId =
+        state.pinnedIds.values().next().value || DEFAULT_CITY_ID;
+      if (!state.pinnedIds.size) {
+        state.pinnedIds.add(state.focusId);
+      }
+    }
+  } else {
+    state.pinnedIds.add(id);
+    state.focusId = id;
+  }
+  persistPinned();
 }
 
 function buildMap() {
@@ -157,8 +202,10 @@ function buildMap() {
       node,
       time: node.querySelector(".label-time"),
     });
-    node.addEventListener("click", () => {
-      state.selectedId = id;
+    node.addEventListener("click", (e) => {
+      // Second click on a pinned city unpins; first click pins + focuses
+      const unpin = e.altKey || (isPinned(id) && state.focusId === id);
+      pinCity(id, { toggleOff: unpin });
       renderChrome();
       updateMapDynamic();
     });
@@ -183,13 +230,16 @@ function updateMapDynamic() {
   for (const city of CITIES) {
     const ref = svgRefs.markers.get(city.id);
     if (!ref) continue;
-    ref.node.classList.toggle("is-active", city.id === state.selectedId);
+    const pinned = isPinned(city.id);
+    const focused = city.id === state.focusId;
+    ref.node.classList.toggle("is-pinned", pinned);
+    ref.node.classList.toggle("is-active", focused);
     ref.time.textContent = formatHourMinute(date, city.timezone, state.hour12);
   }
 }
 
 function renderSelected() {
-  const city = selectedCity();
+  const city = focusCity();
   const date = effectiveDate();
   el.selectedName.textContent = city.name;
   el.headerCity.textContent = city.name;
@@ -200,6 +250,9 @@ function renderSelected() {
     getUtcOffsetMinutes(date, city.timezone)
   );
   el.brandClock.textContent = formatCityTime(date, city.timezone, state.hour12);
+  if (el.pinCount) {
+    el.pinCount.textContent = `${state.pinnedIds.size} pinned`;
+  }
 }
 
 function renderCityList() {
@@ -213,28 +266,62 @@ function renderCityList() {
       c.timezone.toLowerCase().includes(q)
   );
 
+  // Pinned cities first, then the rest alphabetically within groups
+  list.sort((a, b) => {
+    const ap = isPinned(a.id) ? 0 : 1;
+    const bp = isPinned(b.id) ? 0 : 1;
+    if (ap !== bp) return ap - bp;
+    return a.name.localeCompare(b.name);
+  });
+
   el.cityList.innerHTML = list
     .map((city) => {
-      const active = city.id === state.selectedId ? "is-active" : "";
+      const pinned = isPinned(city.id);
+      const focused = city.id === state.focusId;
+      const classes = [
+        "city-row",
+        pinned ? "is-pinned" : "",
+        focused ? "is-active" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
       return `
-        <button type="button" class="city-row ${active}" data-id="${city.id}">
-          <span class="city-row-name">
-            <strong>${city.name}</strong>
-            <small>${city.country}</small>
-          </span>
-          <span class="city-row-time">
-            <strong>${formatHourMinute(date, city.timezone, state.hour12)}</strong>
-            <small>${formatUtcOffset(getUtcOffsetMinutes(date, city.timezone))}</small>
-          </span>
-        </button>`;
+        <div class="${classes}" data-id="${city.id}">
+          <button type="button" class="city-row-main" data-action="focus">
+            <span class="city-row-name">
+              <strong>${city.name}</strong>
+              <small>${city.country}</small>
+            </span>
+            <span class="city-row-time">
+              <strong>${formatHourMinute(date, city.timezone, state.hour12)}</strong>
+              <small>${formatUtcOffset(getUtcOffsetMinutes(date, city.timezone))}</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="pin-toggle"
+            data-action="pin"
+            aria-pressed="${pinned}"
+            title="${pinned ? "Unpin from map" : "Pin on map"}"
+          >
+            ${pinned ? "Pinned" : "Pin"}
+          </button>
+        </div>`;
     })
     .join("");
 
-  el.cityList.querySelectorAll(".city-row").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.selectedId = btn.getAttribute("data-id");
+  el.cityList.querySelectorAll(".city-row").forEach((row) => {
+    const id = row.getAttribute("data-id");
+    row.querySelector('[data-action="focus"]').addEventListener("click", () => {
+      pinCity(id);
       state.query = "";
       el.search.value = "";
+      renderChrome();
+      updateMapDynamic();
+    });
+    row.querySelector('[data-action="pin"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      pinCity(id, { toggleOff: isPinned(id) });
       renderChrome();
       updateMapDynamic();
     });
@@ -243,7 +330,7 @@ function renderCityList() {
 
 function renderScrub() {
   const date = effectiveDate();
-  const city = selectedCity();
+  const city = focusCity();
   const live = state.offsetMinutes === 0;
   el.scrubLabel.textContent = live
     ? "Live · now"
@@ -254,7 +341,7 @@ function renderScrub() {
 
 function renderRibbon() {
   const date = effectiveDate();
-  const city = selectedCity();
+  const city = focusCity();
   const selectedOffset = getUtcOffsetMinutes(date, city.timezone);
   const bands = [];
   for (let h = -12; h <= 14; h++) {
@@ -286,7 +373,6 @@ function tick() {
   updateMapDynamic();
   renderSelected();
   renderScrub();
-  // Refresh list times without rebuilding if not searching heavily
   renderCityList();
   renderRibbon();
 }
@@ -325,6 +411,13 @@ function bindEvents() {
     renderChrome();
   });
 
+  el.clearPins?.addEventListener("click", () => {
+    state.pinnedIds = new Set([state.focusId]);
+    persistPinned();
+    renderChrome();
+    updateMapDynamic();
+  });
+
   let dragging = false;
   let startX = 0;
   let startOffset = 0;
@@ -358,6 +451,10 @@ function bindEvents() {
 }
 
 async function init() {
+  // Ensure focus is pinned
+  state.pinnedIds.add(state.focusId);
+  persistPinned();
+
   bindEvents();
   el.slider.min = String(-12 * 60);
   el.slider.max = String(12 * 60);
