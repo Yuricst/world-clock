@@ -591,11 +591,23 @@ body {
   .stage {
     grid-template-columns: 1fr;
     min-height: auto;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .map-plane {
+    border-radius: 0;
   }
 
   .map {
-    min-height: 300px;
+    min-height: 0;
     aspect-ratio: 2 / 1;
+    width: 100%;
+  }
+
+  .sidecar {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   .city-list {
