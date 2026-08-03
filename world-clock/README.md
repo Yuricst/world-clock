@@ -2,6 +2,8 @@
 
 Interactive world clock with a live day/night map. Click a city, search the list, or drag the map / scrubber to explore any hour of the day.
 
+**Live:** [https://yuricst.github.io/world-clock/](https://yuricst.github.io/world-clock/)
+
 ## Features
 
 - Full-bleed equirectangular world map with Natural Earth land outlines
