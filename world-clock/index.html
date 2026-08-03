@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World Time Map</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta
+      name="description"
+      content="See live local times across the globe on an interactive day-and-night world map."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <p class="brand-mark">World Time Map</p>
+        <p class="brand-tag">Live local time across the planet</p>
+      </div>
+      <div class="brand-clock-wrap">
+        <span class="brand-clock-label" id="header-city">Tokyo</span>
+        <time class="brand-clock" id="brand-clock">--:--:--</time>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="map-plane" aria-label="Interactive world map">
+        <div id="map" class="map"></div>
+
+        <div class="map-controls">
+          <div class="scrub">
+            <div class="scrub-meta">
+              <span id="scrub-label">Live · now</span>
+              <button type="button" id="reset-now" class="text-btn" hidden>
+                Jump to now
+              </button>
+            </div>
+            <label class="slider-label" for="time-slider">
+              Drag the map or slider to travel through 24 hours
+            </label>
+            <input
+              id="time-slider"
+              type="range"
+              min="-720"
+              max="720"
+              value="0"
+              step="1"
+            />
+          </div>
+          <button
+            type="button"
+            id="toggle-12h"
+            class="chip-btn"
+            aria-pressed="false"
+            title="Toggle 12-hour or 24-hour clock"
+          >
+            24h
+          </button>
+        </div>
+
+        <div id="utc-ribbon" class="utc-ribbon" aria-hidden="true"></div>
+      </section>
+
+      <aside class="sidecar">
+        <div class="focus">
+          <p class="focus-kicker">Selected city</p>
+          <h1 class="focus-name" id="selected-name">Tokyo</h1>
+          <p class="focus-meta" id="selected-meta">—</p>
+          <p class="focus-time" id="selected-time">--:--:--</p>
+          <p class="focus-date">
+            <span id="selected-date">—</span>
+            <span id="selected-offset">UTC+00:00</span>
+          </p>
+        </div>
+
+        <div class="finder">
+          <label class="sr-only" for="city-search">Search cities</label>
+          <input
+            id="city-search"
+            type="search"
+            placeholder="Search city or timezone"
+            autocomplete="off"
+          />
+          <div id="city-list" class="city-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
